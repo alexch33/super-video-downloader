@@ -90,19 +90,10 @@ jobs:
           token: ${{ secrets.GH_PAT }}
           prerelease: false
           body: |
-            ### No changes since 0.9.2.1-RC-2
-            ### Changes since 0.9.1.4
-            - Added new experimental detection system, working from Js (Can be turned on in settings)
-            - Added all missed translations
-            - Added icon to videos in hidden folder
-            - Added moving file to private folder
-            - Added importing file to private folder
-            - Built in adblock list updated
-            - Fixed bug with random order of detected videos
+            - UI fixes and improvements 
             - Crashes fixes
-            - Bug fixes
             - Performance optimization
-            - Minor fixes
+            - Bug fixes
           draft: false
           make_latest: true
           tag_name: ${{ github.ref_name }}

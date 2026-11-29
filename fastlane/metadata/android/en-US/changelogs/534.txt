@@ -1,0 +1,4 @@
+- UI fixes and improvements
+- Crashes fixes
+- Performance optimization
+- Bug fixes

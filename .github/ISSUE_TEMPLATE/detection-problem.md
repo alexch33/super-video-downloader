@@ -2,7 +2,7 @@
 name: Detection problem
 about: Not working detection for particular web site
 title: ''
-labels: enhancement, site-bug
+labels: site-bug
 assignees: ''
 
 ---

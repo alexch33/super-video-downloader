@@ -2,7 +2,7 @@
 name: Detection problem
 about: Not working detection for particular web site
 title: ''
-labels: site-bug
+labels: enhancement, site-bug
 assignees: ''
 
 ---
@@ -67,11 +67,13 @@ The video is detected, but the download fails with an error after a few seconds.
 
 ## Screenshots / Screen recordings
 
-Screenshots are welcome and can be very helpful for diagnosing the problem.
+Screenshots are welcome and can be very helpful for diagnosing the problem. Especially detection logs and detection settings
 
 Please include screenshots showing:
 
 - The website or video page.
+- Detection logs
+- Detection settings
 - The detected download information, if available.
 - Any error messages.
 - The download screen or status.

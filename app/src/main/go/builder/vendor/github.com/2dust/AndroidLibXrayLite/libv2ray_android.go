@@ -1,7 +1,9 @@
 package libv2ray
 
 import (
+	"errors"
 	"fmt"
+	"sync/atomic"
 
 	corenet "github.com/xtls/xray-core/common/net"
 )
@@ -21,17 +23,31 @@ type ProcessFinder interface {
 	FindProcessByConnection(network, srcIP string, srcPort int, destIP string, destPort int) int
 }
 
+type processFinderRegistration struct {
+	finder ProcessFinder
+}
+
+var androidProcessFinder atomic.Pointer[processFinderRegistration]
+
 // RegisterProcessFinder registers an Android process finder with Xray-core,
 // enabling per-app routing based on UID. Must be called before starting the
 // core for process-based routing rules to work.
-// Pass nil to unregister a previously registered finder.
+// Pass nil to unregister the finder for subsequent lookups.
 func (x *CoreController) RegisterProcessFinder(finder ProcessFinder) {
 	if finder == nil {
-		corenet.RegisterAndroidProcessFinder(nil)
+		androidProcessFinder.Store(nil)
 		return
 	}
+	androidProcessFinder.Store(&processFinderRegistration{finder: finder})
+}
 
+func init() {
+	// Xray reads its callback without synchronization. Publish it before use.
 	corenet.RegisterAndroidProcessFinder(func(network, srcIP string, srcPort uint16, destIP string, destPort uint16) (uid int, name string, path string, err error) {
+		registration := androidProcessFinder.Load()
+		if registration == nil {
+			return 0, "", "", errors.New("android process lookup must be registered before use")
+		}
 		// getConnectionOwnerUid only works for established connections,
 		// so if dest is missing, it likely means the connection is not fully established yet.
 		// In that case, we can return an error to indicate that the process cannot be determined at this time.
@@ -44,10 +60,7 @@ func (x *CoreController) RegisterProcessFinder(finder ProcessFinder) {
 				uid, name, path, err = 0, "", "", fmt.Errorf("processFinder panic: %v", r)
 			}
 		}()
-		uid = finder.FindProcessByConnection(network, srcIP, int(srcPort), destIP, int(destPort))
-		// if uid < 0 {
-		// 	return 0, "", "", fmt.Errorf("processFinder, not found for %s %s:%d -> %s:%d", network, srcIP, srcPort, destIP, destPort)
-		// }
+		uid = registration.finder.FindProcessByConnection(network, srcIP, int(srcPort), destIP, int(destPort))
 		return uid, fmt.Sprintf("%d", uid), "", nil
 	})
 }

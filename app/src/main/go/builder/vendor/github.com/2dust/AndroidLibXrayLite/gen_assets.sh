@@ -1,47 +1,37 @@
 #!/bin/bash
 
-set -o errexit
-set -o pipefail
-set -o nounset
+set -euo pipefail
 
-# Set magic variables for current file & dir
-__dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-__file="${__dir}/$(basename "${BASH_SOURCE[0]}")"
-__base="$(basename "${__file}" .sh)"
+# Validate the command and locate the data directory
+if [[ ${1:-download} != download || $# -gt 1 ]]; then
+    printf 'Usage: %s [download]\n' "$0" >&2
+    exit 1
+fi
 
-DATADIR="${__dir}/data"
+output_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/data"
 
+# Stage downloads beside the existing files
+mkdir -p -- "$output_dir"
+staging_dir=$(mktemp -d -- "$output_dir/.download.XXXXXXXX")
+trap 'rm -rf -- "$staging_dir"' EXIT
 
-# Check for required dependencies
-check_dependencies() {
-    command -v jq >/dev/null 2>&1 || { echo >&2 "jq is required but it's not installed. Aborting."; exit 1; }
-    command -v go >/dev/null 2>&1 || { echo >&2 "Go is required but it's not installed. Aborting."; exit 1; }
-}
+# Download and validate each asset
+download_asset() {
+    local url=$1
+    local name=${url##*/}
 
-
-# Download data function
-download_dat() {
-    if [[ ! -d "$DATADIR" ]]; then
-        echo "Downloading failed \"$DATADIR\" does not exists"
-        exit 1
+    printf 'Downloading %s...\n' "$name"
+    curl --fail --silent --show-error --location --retry 3 "$url" \
+        --output "$staging_dir/$name"
+    if [[ ! -s "$staging_dir/$name" ]]; then
+        printf 'Downloaded an empty file: %s\n' "$name" >&2
+        return 1
     fi
-
-    echo "Downloading geoip.dat..."
-    curl -sL https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat -o "$DATADIR/geoip.dat"
-
-    echo "Downloading geosite.dat..."
-    curl -sL https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat -o "$DATADIR/geosite.dat"
-
-    echo "Downloading geoip-only-cn-private.dat..."
-    curl -sL https://raw.githubusercontent.com/Loyalsoldier/geoip/release/geoip-only-cn-private.dat -o "$DATADIR/geoip-only-cn-private.dat"
 }
 
-# Main execution logic
-ACTION="${1:-download}"
-
-check_dependencies
-
-case $ACTION in
-    "download") download_dat ;;
-    *) echo "Invalid action: $ACTION" ; exit 1 ;;
-esac
+# Replace existing assets after all downloads succeed
+rules_url=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download
+download_asset "$rules_url/geoip.dat"
+download_asset "$rules_url/geosite.dat"
+download_asset https://raw.githubusercontent.com/Loyalsoldier/geoip/release/geoip-only-cn-private.dat
+mv -f -- "$staging_dir/"*.dat "$output_dir/"

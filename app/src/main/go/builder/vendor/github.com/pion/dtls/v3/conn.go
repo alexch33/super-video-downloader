@@ -7,10 +7,12 @@ import (
 	"bytes"
 	"context"
 	"crypto/fips140"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,9 +25,9 @@ import (
 	"github.com/pion/dtls/v3/pkg/protocol/handshake"
 	"github.com/pion/dtls/v3/pkg/protocol/recordlayer"
 	"github.com/pion/logging"
-	"github.com/pion/transport/v4/deadline"
-	"github.com/pion/transport/v4/netctx"
-	"github.com/pion/transport/v4/replaydetector"
+	"github.com/pion/transport/v5/deadline"
+	"github.com/pion/transport/v5/netctx"
+	"github.com/pion/transport/v5/replaydetector"
 )
 
 const (
@@ -55,8 +57,9 @@ type addrPkt struct {
 }
 
 type recvHandshakeState struct {
-	done         chan struct{}
-	isRetransmit bool
+	done                    chan struct{}
+	isRetransmit            bool
+	isClientHelloRetransmit bool
 }
 
 // Conn represents a DTLS connection.
@@ -75,13 +78,20 @@ type Conn struct {
 	handshakeCompletedSuccessfully atomic.Bool
 	handshakeMutex                 sync.Mutex
 	handshakeDone                  chan struct{}
+	handshakeSnapshot              atomic.Pointer[serializedState]
 	writeLock                      sync.Mutex
 
 	encryptedPackets []addrPkt
+	replayPending    atomic.Bool // Queued records wait for their epoch's handshake to finish
+	earlyData        [][]byte    // Pre-handshake application data
+	hasEarlyData     atomic.Bool // Skip locking in Read when earlyData is empty
 
 	connectionClosedByUser bool
 	closeLock              sync.Mutex
 	closed                 *closer.Closer
+	// closeNotifyReceived is set when the peer ends the connection with
+	// close_notify, as opposed to a fatal alert or an internal failure.
+	closeNotifyReceived atomic.Bool
 
 	readDeadline  *deadline.Deadline
 	writeDeadline *deadline.Deadline
@@ -169,13 +179,6 @@ func createConn(
 		workerInterval = config.FlightInterval
 	}
 
-	serverName := config.ServerName
-	// Do not allow the use of an IP address literal as an SNI value.
-	// See RFC 6066, Section 3.
-	if net.ParseIP(serverName) != nil {
-		serverName = ""
-	}
-
 	curves := config.EllipticCurves
 	if len(curves) == 0 {
 		curves = defaultCurves
@@ -211,7 +214,7 @@ func createConn(
 		extendedMasterSecret:          config.ExtendedMasterSecret,
 		localSRTPProtectionProfiles:   config.SRTPProtectionProfiles,
 		localSRTPMasterKeyIdentifier:  config.SRTPMasterKeyIdentifier,
-		serverName:                    serverName,
+		serverName:                    config.ServerName,
 		supportedProtocols:            config.SupportedProtocols,
 		clientAuth:                    config.ClientAuth,
 		localCertificates:             config.Certificates,
@@ -265,14 +268,33 @@ func createConn(
 		replayProtectionWindow: uint(replayProtectionWindow), //nolint:gosec // G115
 
 		state: State{
-			isClient: isClient,
+			isClient:             isClient,
+			remoteSequenceNumber: &atomic.Uint64{},
 		},
 	}
 
 	conn.setRemoteEpoch(0)
 	conn.setLocalEpoch(0)
+	conn.configureSnapshotCallbacks()
 
 	return conn, nil
+}
+
+func (c *Conn) configureSnapshotCallbacks() {
+	if verify := c.handshakeConfig.verifyConnection; verify != nil {
+		c.handshakeConfig.verifyConnection = func(state *State) error {
+			c.publishHandshakeState()
+
+			return verify(state)
+		}
+	}
+	if verify := c.handshakeConfig.verifyPeerCertificate; verify != nil {
+		c.handshakeConfig.verifyPeerCertificate = func(certs [][]byte, chains [][]*x509.Certificate) error {
+			c.publishHandshakeState()
+
+			return verify(certs, chains)
+		}
+	}
 }
 
 // Handshake runs the client or server DTLS handshake
@@ -310,17 +332,6 @@ func (c *Conn) HandshakeContext(ctx context.Context) error {
 	c.closeLock.Lock()
 	c.handshakeDone = handshakeDone
 	c.closeLock.Unlock()
-
-	// rfc5246#section-7.4.3
-	// In addition, the hash and signature algorithms MUST be compatible
-	// with the key in the server's end-entity certificate.
-	if !c.state.isClient {
-		cert, err := c.handshakeConfig.getCertificate(&ClientHelloInfo{})
-		if err != nil && !errors.Is(err, errNoCertificates) {
-			return err
-		}
-		c.handshakeConfig.localCipherSuites = filterCipherSuitesForCertificate(cert, c.handshakeConfig.localCipherSuites)
-	}
 
 	var initialFlight flightVal
 	var initialFSMState handshakeState
@@ -456,29 +467,126 @@ func (c *Conn) Read(buff []byte) (n int, err error) { //nolint:cyclop
 	default:
 	}
 
+	// Drain early data before established traffic.
+	if data, ok := c.popEarlyData(); ok {
+		n, _, err := c.readQueued(buff, data, true)
+
+		return n, err
+	}
+
 	for {
 		select {
 		case <-c.closed.Done():
-			return 0, io.EOF
+			return c.readAfterClose(buff)
 		case <-c.readDeadline.Done():
 			return 0, errDeadlineExceeded
 		case out, ok := <-c.decrypted:
-			if !ok {
-				return 0, io.EOF
-			}
-			switch val := out.(type) {
-			case ([]byte):
-				if len(buff) < len(val) {
-					return 0, errBufferTooSmall
-				}
-				copy(buff, val)
-
-				return len(val), nil
-			case (error):
-				return 0, val
+			if n, handled, err := c.readQueued(buff, out, ok); handled {
+				return n, err
 			}
 		}
 	}
+}
+
+// readAfterClose is called once the connection is closed. A record queued
+// before the peer's close_notify is still valid (RFC 5246 Section 7.2.1) and is
+// returned first. decrypted holds at most one record, so one receive is enough.
+func (c *Conn) readAfterClose(buff []byte) (int, error) {
+	if c.closedByCloseNotify() {
+		select {
+		case out, ok := <-c.decrypted:
+			if n, handled, err := c.readQueued(buff, out, ok); handled {
+				return n, err
+			}
+		default:
+		}
+	}
+
+	return 0, io.EOF
+}
+
+// readQueued handles a value taken from decrypted. Once the connection is
+// closed, application data is handed out only if the peer closed it with
+// close_notify. After a fatal alert, an internal failure or a local Close it
+// is dropped and Read returns io.EOF.
+func (c *Conn) readQueued(buff []byte, out any, ok bool) (int, bool, error) {
+	if !ok || (c.isConnectionClosed() && !c.closedByCloseNotify()) {
+		return 0, true, io.EOF
+	}
+
+	return copyDecrypted(buff, out)
+}
+
+// queueEarlyData buffers data until handshake completion and drops overflow
+// without blocking Finished, as allowed by RFC 6347 Section 4.1.
+// https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1
+// Sharing lock with completion keeps this queue ahead of decrypted.
+// It returns false after the handshake completes.
+func (c *Conn) queueEarlyData(data []byte) bool {
+	if c.isHandshakeCompletedSuccessfully() {
+		return false
+	}
+
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	if c.isHandshakeCompletedSuccessfully() {
+		return false
+	}
+	if len(c.earlyData) < maxAppDataPacketQueueSize {
+		c.earlyData = append(c.earlyData, data)
+		c.hasEarlyData.Store(true)
+	} else {
+		c.log.Debug("discarded application data received before the handshake completed")
+	}
+
+	return true
+}
+
+// popEarlyData removes the oldest buffered application record.
+func (c *Conn) popEarlyData() ([]byte, bool) {
+	if !c.hasEarlyData.Load() {
+		return nil, false
+	}
+
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	if len(c.earlyData) == 0 {
+		return nil, false
+	}
+	data := c.earlyData[0]
+	c.earlyData[0] = nil
+	c.earlyData = c.earlyData[1:]
+	if len(c.earlyData) == 0 {
+		c.earlyData = nil
+		c.hasEarlyData.Store(false)
+	}
+
+	return data, true
+}
+
+// closedByCloseNotify reports whether the peer ended the connection with
+// close_notify and it was not closed locally.
+func (c *Conn) closedByCloseNotify() bool {
+	c.closeLock.Lock()
+	defer c.closeLock.Unlock()
+
+	return c.closeNotifyReceived.Load() && !c.connectionClosedByUser
+}
+
+func copyDecrypted(buff []byte, out any) (int, bool, error) {
+	switch val := out.(type) {
+	case ([]byte):
+		if len(buff) < len(val) {
+			return 0, true, errBufferTooSmall
+		}
+		copy(buff, val)
+
+		return len(val), true, nil
+	case (error):
+		return 0, true, val
+	}
+
+	return 0, false, nil
 }
 
 // Write writes len(payload) bytes from payload to the DTLS connection.
@@ -497,7 +605,7 @@ func (c *Conn) Write(payload []byte) (int, error) {
 		return 0, err
 	}
 
-	ctx, cancel := c.contextWithClose(c.writeDeadline)
+	ctx, cancel := c.contextWithClose(c.writeDeadline.Context())
 	defer cancel()
 
 	return len(payload), c.writePackets(ctx, []*packet{
@@ -532,7 +640,23 @@ func (c *Conn) Close() error {
 
 // ConnectionState returns basic DTLS details about the connection.
 // Note that this replaced the `Export` function of v1.
+//
+// This is a snapshot: the connection remains active. Restoring
+// it can reuse encryption nonces if the original sends any further records.
+// See ResumeWithOptions for the safety requirements for state restoration.
 func (c *Conn) ConnectionState() (State, bool) {
+	if c.handshakeConfig != nil && !c.isHandshakeCompletedSuccessfully() {
+		snapshot := c.handshakeSnapshot.Load()
+		if snapshot != nil {
+			var state State
+			state.deserialize(snapshot.clone())
+
+			return state, true
+		}
+		if !c.isHandshakeCompletedSuccessfully() {
+			return State{}, false
+		}
+	}
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	stateClone, err := c.state.clone()
@@ -541,6 +665,22 @@ func (c *Conn) ConnectionState() (State, bool) {
 	}
 
 	return *stateClone, true
+}
+
+func (c *Conn) publishHandshakeState() {
+	c.lock.RLock()
+	defer c.lock.RUnlock()
+	if c.isHandshakeCompletedSuccessfully() {
+		return
+	}
+	if int(c.state.getLocalEpoch()) >= len(c.state.localSequenceNumber) {
+		return
+	}
+	state, err := c.state.serialize()
+	if err == nil {
+		snapshot := state.clone()
+		c.handshakeSnapshot.Store(&snapshot)
+	}
 }
 
 // SelectedSRTPProtectionProfile returns the selected SRTPProtectionProfile.
@@ -559,7 +699,7 @@ func (c *Conn) RemoteSRTPMasterKeyIdentifier() ([]byte, bool) {
 		return nil, false
 	}
 
-	return c.state.remoteSRTPMasterKeyIdentifier, true
+	return bytes.Clone(c.state.remoteSRTPMasterKeyIdentifier), true
 }
 
 func (c *Conn) writePackets(ctx context.Context, pkts []*packet) error {
@@ -633,15 +773,13 @@ func (c *Conn) cacheHandshakePacket(pkt *packet, dtlsHandshake *handshake.Handsh
 		srvCliStr(c.state.isClient), dtlsHandshake.Header.Type.String(),
 		pkt.record.Header.Epoch, dtlsHandshake.Header.MessageSequence)
 
-	c.handshakeCache.push(
+	return c.handshakeCache.push(
 		handshakeRaw[recordlayer.FixedHeaderSize:],
 		pkt.record.Header.Epoch,
 		dtlsHandshake.Header.MessageSequence,
 		dtlsHandshake.Header.Type,
 		c.state.isClient,
 	)
-
-	return nil
 }
 
 type closeContext struct {
@@ -664,7 +802,7 @@ func (c *closeContext) Err() error {
 		return err
 	}
 
-	return c.Context.Err()
+	return context.Cause(c.Context)
 }
 
 func (c *closeContext) close(err error) {
@@ -687,7 +825,7 @@ func (c *Conn) contextWithClose(ctx context.Context) (context.Context, context.C
 		case <-c.closed.Done():
 			closeCtx.close(context.Canceled)
 		case <-ctx.Done():
-			err := ctx.Err()
+			err := context.Cause(ctx)
 			if err == nil {
 				err = context.DeadlineExceeded
 			}
@@ -936,9 +1074,9 @@ func (c *Conn) readAndBuffer(ctx context.Context) error { //nolint:cyclop
 		return err
 	}
 
-	var hasHandshake, isRetransmit bool
-	for _, p := range pkts {
-		hs, rtx, alert, err := c.handleIncomingPacket(ctx, p, rAddr, true)
+	var hasHandshake, isRetransmit, isClientHelloRetransmit bool
+	for _, packet := range pkts {
+		hs, rtx, alert, err := c.handleIncomingPacket(ctx, packet, rAddr, true)
 		if alert != nil {
 			if alertErr := c.notify(ctx, alert.Level, alert.Description); alertErr != nil {
 				if err == nil {
@@ -956,53 +1094,144 @@ func (c *Conn) readAndBuffer(ctx context.Context) error { //nolint:cyclop
 		}
 		if hs {
 			hasHandshake = true
+			isClientHelloRetransmit = isClientHelloRetransmit || c.handshakeCache.isClientHelloRetransmit(packet)
 		}
 		if rtx {
 			isRetransmit = true
 		}
 	}
 	if hasHandshake {
-		s := recvHandshakeState{
-			done:         make(chan struct{}),
-			isRetransmit: isRetransmit,
-		}
-		select {
-		case c.handshakeRecv <- s:
-			// If the other party may retransmit the flight,
-			// we should respond even if it not a new message.
-			<-s.done
-		case <-c.fsm.Done():
-		}
+		c.handOffHandshake(isRetransmit, isClientHelloRetransmit)
 	}
 
-	return nil
+	return c.replayReadyPackets(ctx)
+}
+
+// replayReadyPackets replays records queued for the epoch a ChangeCipherSpec
+// started, after the current datagram. Until the handshake completes only
+// handshake records are replayed.
+func (c *Conn) replayReadyPackets(ctx context.Context) error {
+	if !c.replayPending.Load() {
+		return nil
+	}
+	if !c.isHandshakeCompletedSuccessfully() {
+		if err := c.replayAndHandOff(ctx, true); err != nil {
+			return err
+		}
+		if !c.isHandshakeCompletedSuccessfully() {
+			return nil
+		}
+	}
+	c.replayPending.Store(false)
+
+	return c.replayAndHandOff(ctx, false)
+}
+
+// replayAndHandOff replays queued records and passes any handshake records
+// among them to the FSM.
+func (c *Conn) replayAndHandOff(ctx context.Context, handshakeOnly bool) error {
+	hs, rtx, err := c.replayQueuedPackets(ctx, handshakeOnly)
+	var warning *alertError
+	if hs && (err == nil || errors.As(err, &warning) && !warning.IsFatalOrCloseNotify()) {
+		c.handOffHandshake(rtx, false)
+	}
+
+	return err
+}
+
+// readAfterStart waits for the initial flight to be sent before reading.
+func (c *Conn) readAfterStart(ctx context.Context) error {
+	select {
+	case <-c.fsm.readerStart:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	return c.readAndBuffer(ctx)
+}
+
+// handOffHandshake waits for the FSM to release the reader.
+func (c *Conn) handOffHandshake(isRetransmit, isClientHelloRetransmit bool) {
+	s := recvHandshakeState{
+		done:                    make(chan struct{}),
+		isRetransmit:            isRetransmit,
+		isClientHelloRetransmit: isClientHelloRetransmit,
+	}
+	select {
+	case c.handshakeRecv <- s:
+		// Retransmissions still need a response.
+		<-s.done
+	case <-c.fsm.Done():
+	}
 }
 
 func (c *Conn) handleQueuedPackets(ctx context.Context) error {
+	_, _, err := c.replayQueuedPackets(ctx, false)
+
+	return err
+}
+
+// replayQueuedPackets processes records in epoch and sequence order, only
+// handshake records if handshakeOnly is set.
+func (c *Conn) replayQueuedPackets(ctx context.Context, handshakeOnly bool) (bool, bool, error) {
 	c.lock.Lock()
 	pkts := c.encryptedPackets
 	c.encryptedPackets = nil
+	if handshakeOnly {
+		pkts, c.encryptedPackets = splitHandshakeRecords(pkts)
+	}
 	c.lock.Unlock()
 
+	slices.SortStableFunc(pkts, func(a, b addrPkt) int {
+		return bytes.Compare(a.data[3:11], b.data[3:11])
+	})
+
+	var hasHandshake, isRetransmit bool
+	var warning error
 	for _, p := range pkts {
-		_, _, alert, err := c.handleIncomingPacket(ctx, p.data, p.rAddr, false) // don't re-enqueue
-		if alert != nil {
-			if alertErr := c.notify(ctx, alert.Level, alert.Description); alertErr != nil {
-				if err == nil {
-					err = alertErr
-				}
-			}
-		}
+		hs, rtx, err := c.handleQueuedPacket(ctx, p)
+		hasHandshake = hasHandshake || hs
+		isRetransmit = isRetransmit || rtx
 		var e *alertError
-		if errors.As(err, &e) && e.IsFatalOrCloseNotify() {
-			return e
+		if errors.As(err, &e) && !e.IsFatalOrCloseNotify() {
+			if warning == nil {
+				warning = e
+			}
+
+			continue
 		}
 		if err != nil {
-			return err
+			return hasHandshake, isRetransmit, err
 		}
 	}
 
-	return nil
+	return hasHandshake, isRetransmit, warning
+}
+
+// splitHandshakeRecords separates queued handshake records from the rest.
+// Connection ID records hide their content type and stay with the rest, so a
+// Finished in one is only read after the peer resends it.
+func splitHandshakeRecords(pkts []addrPkt) (handshakes, rest []addrPkt) {
+	for _, p := range pkts {
+		if protocol.ContentType(p.data[0]) == protocol.ContentTypeHandshake {
+			handshakes = append(handshakes, p)
+		} else {
+			rest = append(rest, p)
+		}
+	}
+
+	return handshakes, rest
+}
+
+func (c *Conn) handleQueuedPacket(ctx context.Context, p addrPkt) (bool, bool, error) {
+	hs, rtx, alert, err := c.handleIncomingPacket(ctx, p.data, p.rAddr, false) // don't re-enqueue
+	if alert != nil {
+		if alertErr := c.notify(ctx, alert.Level, alert.Description); alertErr != nil && err == nil {
+			err = alertErr
+		}
+	}
+
+	return hs, rtx, err
 }
 
 func (c *Conn) enqueueEncryptedPackets(packet addrPkt) bool {
@@ -1010,6 +1239,7 @@ func (c *Conn) enqueueEncryptedPackets(packet addrPkt) bool {
 	defer c.lock.Unlock()
 
 	if len(c.encryptedPackets) < maxAppDataPacketQueueSize {
+		packet.data = bytes.Clone(packet.data) // the read buffer comes from poolReadBuffer and is reused
 		c.encryptedPackets = append(c.encryptedPackets, packet)
 
 		return true
@@ -1040,6 +1270,19 @@ func (c *Conn) handleIncomingPacket(
 	}
 	// Validate epoch
 	remoteEpoch := c.state.getRemoteEpoch()
+	// DTLS 1.2 accepts old epochs until the handshake completes (RFC 6347, Section 4.1).
+	if header.Epoch == 0 && header.ContentType != protocol.ContentTypeHandshake && remoteEpoch != 0 &&
+		c.isHandshakeCompletedSuccessfully() {
+		c.log.Debug("discarded control record from the old plaintext epoch")
+
+		return false, false, nil, nil
+	}
+	if header.Epoch > 1 {
+		return false, false, nil, nil
+	}
+	if header.Epoch > 0 && header.SequenceNumber < c.state.remoteReplayCutoff {
+		return false, false, nil, nil
+	}
 	if header.Epoch > remoteEpoch {
 		if header.Epoch > remoteEpoch+1 {
 			c.log.Debugf("discarded future packet (epoch: %d, seq: %d)",
@@ -1070,6 +1313,22 @@ func (c *Conn) handleIncomingPacket(
 		)
 
 		return false, false, nil, nil
+	}
+
+	markReplay := markPacketAsValid
+	markPacketAsValid = func() bool {
+		latest := markReplay()
+		if header.Epoch > 0 {
+			next := header.SequenceNumber + 1
+			for previous := c.state.remoteSequenceNumber.Load(); next > previous; {
+				if c.state.remoteSequenceNumber.CompareAndSwap(previous, next) {
+					break
+				}
+				previous = c.state.remoteSequenceNumber.Load()
+			}
+		}
+
+		return latest
 	}
 
 	// originalCID indicates whether the original record had content type
@@ -1158,7 +1417,9 @@ func (c *Conn) handleIncomingPacket(
 
 				continue
 			}
-			c.handshakeCache.push(out, epoch, header.MessageSequence, header.Type, !c.state.isClient)
+			if err := c.handshakeCache.push(out, epoch, header.MessageSequence, header.Type, !c.state.isClient); err != nil {
+				return false, false, &alert.Alert{Level: alert.Fatal, Description: alert.InternalError}, err
+			}
 		}
 
 		return true, isRetransmit, nil, nil
@@ -1174,7 +1435,8 @@ func (c *Conn) handleIncomingPacket(
 	case *alert.Alert:
 		c.log.Tracef("%s: <- %s", srvCliStr(c.state.isClient), content.String())
 		var a *alert.Alert
-		if content.Description == alert.CloseNotify {
+		if content.Level == alert.Warning && content.Description == alert.CloseNotify {
+			c.closeNotifyReceived.Store(true)
 			// Respond with a close_notify [RFC5246 Section 7.2.1]
 			a = &alert.Alert{Level: alert.Warning, Description: alert.CloseNotify}
 		}
@@ -1182,6 +1444,9 @@ func (c *Conn) handleIncomingPacket(
 
 		return false, false, a, &alertError{content}
 	case *protocol.ChangeCipherSpec:
+		if header.Epoch != 0 {
+			return false, false, nil, nil
+		}
 		if c.state.cipherSuite == nil || !c.state.cipherSuite.IsInitialized() {
 			if enqueue {
 				if ok := c.enqueueEncryptedPackets(addrPkt{rAddr, buf}); ok {
@@ -1198,6 +1463,10 @@ func (c *Conn) handleIncomingPacket(
 		if c.state.getRemoteEpoch()+1 == newRemoteEpoch {
 			c.setRemoteEpoch(newRemoteEpoch)
 			isLatestSeqNum = markPacketAsValid()
+			// Replay after this datagram so Finished is handled first.
+			if enqueue {
+				c.replayPending.Store(true)
+			}
 		}
 	case *protocol.ApplicationData:
 		if header.Epoch == 0 {
@@ -1208,10 +1477,12 @@ func (c *Conn) handleIncomingPacket(
 
 		isLatestSeqNum = markPacketAsValid()
 
-		select {
-		case c.decrypted <- content.Data:
-		case <-c.closed.Done():
-		case <-ctx.Done():
+		if !c.queueEarlyData(content.Data) {
+			select {
+			case c.decrypted <- content.Data:
+			case <-c.closed.Done():
+			case <-ctx.Done():
+			}
 		}
 
 	default:
@@ -1235,6 +1506,8 @@ func (c *Conn) handleIncomingPacket(
 }
 
 func (c *Conn) recvHandshake() <-chan recvHandshakeState {
+	c.publishHandshakeState()
+
 	return c.handshakeRecv
 }
 
@@ -1269,7 +1542,19 @@ func (c *Conn) notify(ctx context.Context, level alert.Level, desc alert.Descrip
 }
 
 func (c *Conn) setHandshakeCompletedSuccessfully() bool {
-	return c.handshakeCompletedSuccessfully.CompareAndSwap(false, true)
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	if c.isHandshakeCompletedSuccessfully() {
+		return false
+	}
+	c.state.handshakeComplete = true
+	if !c.handshakeCompletedSuccessfully.CompareAndSwap(false, true) {
+		return false
+	}
+	c.handshakeSnapshot.Store(nil)
+	c.handshakeCache.finish()
+
+	return true
 }
 
 func (c *Conn) isHandshakeCompletedSuccessfully() bool {
@@ -1288,6 +1573,7 @@ func (c *Conn) handshake(
 	done := make(chan struct{})
 	ctxRead, cancelRead := context.WithCancel(context.Background())
 	cfg.onFlightState = func(_ flightVal, s handshakeState) {
+		c.publishHandshakeState()
 		if s == handshakeFinished && c.setHandshakeCompletedSuccessfully() {
 			close(done)
 		}
@@ -1330,7 +1616,7 @@ func (c *Conn) handshake(
 		}()
 		defer handshakeLoopsFinished.Done()
 		for {
-			if err := c.readAndBuffer(ctxRead); err != nil { //nolint:nestif
+			if err := c.readAfterStart(ctxRead); err != nil { //nolint:nestif
 				var alertErr *alertError
 				if errors.As(err, &alertErr) {
 					if !alertErr.IsFatalOrCloseNotify() {

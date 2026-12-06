@@ -1,8 +1,8 @@
 # github.com/2dust/AndroidLibXrayLite v0.0.0-00010101000000-000000000000 => ../../../../../v2ray-src
 ## explicit; go 1.27
 github.com/2dust/AndroidLibXrayLite
-# github.com/apernet/quic-go v0.61.1-0.20260806010916-184d081eef3e
-## explicit; go 1.25.0
+# github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c
+## explicit; go 1.26.0
 github.com/apernet/quic-go
 github.com/apernet/quic-go/congestion
 github.com/apernet/quic-go/http3
@@ -15,6 +15,7 @@ github.com/apernet/quic-go/internal/protocol
 github.com/apernet/quic-go/internal/qerr
 github.com/apernet/quic-go/internal/utils
 github.com/apernet/quic-go/internal/utils/linkedlist
+github.com/apernet/quic-go/internal/utils/minheap
 github.com/apernet/quic-go/internal/utils/ringbuffer
 github.com/apernet/quic-go/internal/utils/tree
 github.com/apernet/quic-go/internal/wire
@@ -26,16 +27,13 @@ github.com/apernet/quic-go/quicvarint
 # github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344
 ## explicit
 github.com/ghodss/yaml
-# github.com/google/gopacket v1.1.19
-## explicit; go 1.12
-github.com/google/gopacket/routing
 # github.com/google/uuid v1.6.0
 ## explicit
 github.com/google/uuid
-# github.com/gorilla/websocket v1.5.3
-## explicit; go 1.12
+# github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
+## explicit; go 1.20
 github.com/gorilla/websocket
-# github.com/huin/goupnp v1.2.0
+# github.com/huin/goupnp v1.3.1
 ## explicit; go 1.14
 github.com/huin/goupnp
 github.com/huin/goupnp/dcps/internetgateway1
@@ -44,19 +42,20 @@ github.com/huin/goupnp/httpu
 github.com/huin/goupnp/scpd
 github.com/huin/goupnp/soap
 github.com/huin/goupnp/ssdp
-# github.com/jackpal/go-nat-pmp v1.0.2
-## explicit
+# github.com/jackpal/go-nat-pmp v1.1.0
+## explicit; go 1.21
 github.com/jackpal/go-nat-pmp
 # github.com/juju/ratelimit v1.0.2
 ## explicit
 github.com/juju/ratelimit
-# github.com/klauspost/compress v1.20.1
+# github.com/klauspost/compress v1.20.5
 ## explicit; go 1.25
 github.com/klauspost/compress
 github.com/klauspost/compress/fse
 github.com/klauspost/compress/huff0
 github.com/klauspost/compress/internal/cpuinfo
 github.com/klauspost/compress/internal/le
+github.com/klauspost/compress/internal/regmask
 github.com/klauspost/compress/internal/snapref
 github.com/klauspost/compress/zstd
 github.com/klauspost/compress/zstd/internal/xxhash
@@ -64,21 +63,23 @@ github.com/klauspost/compress/zstd/internal/xxhash
 ## explicit; go 1.24.0
 github.com/klauspost/cpuid/v2
 github.com/klauspost/cpuid/v2/topology
-# github.com/koron/go-ssdp v0.0.4
-## explicit; go 1.19
+# github.com/koron/go-ssdp v0.9.2
+## explicit; go 1.26.0
 github.com/koron/go-ssdp
 github.com/koron/go-ssdp/internal/multicast
 github.com/koron/go-ssdp/internal/ssdplog
+# github.com/kr/text v0.2.0
+## explicit
 # github.com/libp2p/go-nat v1.0.1-0.20250821073202-01afc089f138
 ## explicit; go 1.24
 github.com/libp2p/go-nat
-# github.com/libp2p/go-netroute v0.2.1
-## explicit; go 1.18
+# github.com/libp2p/go-netroute v0.4.0
+## explicit; go 1.24
 github.com/libp2p/go-netroute
 # github.com/miekg/dns v1.1.73
 ## explicit; go 1.25.0
 github.com/miekg/dns
-# github.com/molecule-man/go-brrr v1.2.0
+# github.com/molecule-man/go-brrr v1.3.1
 ## explicit; go 1.22.0
 github.com/molecule-man/go-brrr
 github.com/molecule-man/go-brrr/internal/core
@@ -86,7 +87,7 @@ github.com/molecule-man/go-brrr/internal/encoder
 # github.com/pelletier/go-toml v1.9.5
 ## explicit; go 1.12
 github.com/pelletier/go-toml
-# github.com/pion/dtls/v3 v3.1.5
+# github.com/pion/dtls/v3 v3.1.16
 ## explicit; go 1.24.0
 github.com/pion/dtls/v3
 github.com/pion/dtls/v3/internal/ciphersuite
@@ -116,14 +117,16 @@ github.com/pion/logging
 ## explicit; go 1.24.0
 github.com/pion/stun/v3
 github.com/pion/stun/v3/internal/hmac
-# github.com/pion/transport/v4 v4.1.0
+# github.com/pion/transport/v4 v4.1.3
 ## explicit; go 1.24.0
 github.com/pion/transport/v4
-github.com/pion/transport/v4/deadline
-github.com/pion/transport/v4/netctx
-github.com/pion/transport/v4/replaydetector
 github.com/pion/transport/v4/stdnet
 github.com/pion/transport/v4/utils/xor
+# github.com/pion/transport/v5 v5.1.6
+## explicit; go 1.24.0
+github.com/pion/transport/v5/deadline
+github.com/pion/transport/v5/netctx
+github.com/pion/transport/v5/replaydetector
 # github.com/pires/go-proxyproto v0.16.0
 ## explicit; go 1.26.9
 github.com/pires/go-proxyproto
@@ -155,12 +158,24 @@ github.com/vishvananda/netns
 # github.com/wlynxg/anet v0.0.5
 ## explicit; go 1.20
 github.com/wlynxg/anet
-# github.com/xtls/reality v0.0.0-20261108101329-4bb46b2afd8b
+# github.com/xtls/reality v0.0.0-20261108102217-4a26e87788f5
 ## explicit; go 1.27
 github.com/xtls/reality
 github.com/xtls/reality/fips140tls
 github.com/xtls/reality/tls12
 github.com/xtls/reality/tls13
+# github.com/xtls/utls v0.0.0-20261106062530-666e20f266ac
+## explicit; go 1.27
+github.com/xtls/utls
+github.com/xtls/utls/dicttls
+github.com/xtls/utls/internal/boring
+github.com/xtls/utls/internal/byteorder
+github.com/xtls/utls/internal/fips140tls
+github.com/xtls/utls/internal/helper
+github.com/xtls/utls/internal/quicvarint
+github.com/xtls/utls/internal/quicvarint/protocol
+github.com/xtls/utls/internal/tls12
+github.com/xtls/utls/internal/tls13
 # github.com/xtls/xray-core v1.260327.1-0.20261109052709-676eaf66f8f0
 ## explicit; go 1.27
 github.com/xtls/xray-core/app/commander
@@ -331,10 +346,10 @@ github.com/yuin/gopher-lua
 github.com/yuin/gopher-lua/ast
 github.com/yuin/gopher-lua/parse
 github.com/yuin/gopher-lua/pm
-# go4.org/netipx v0.0.0-20231129151722-fdeea329fbba
+# go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
 ## explicit; go 1.18
 go4.org/netipx
-# golang.org/x/crypto v0.58.0
+# golang.org/x/crypto v0.59.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/blake2b
 golang.org/x/crypto/blake2s
@@ -349,17 +364,17 @@ golang.org/x/crypto/internal/poly1305
 golang.org/x/crypto/ocsp
 golang.org/x/crypto/poly1305
 golang.org/x/crypto/sha3
-# golang.org/x/crypto/x509roots/fallback v0.0.0-20261020153306-9f2b28d4331a
+# golang.org/x/crypto/x509roots/fallback v0.0.0-20261123192653-4dc4fb521066
 ## explicit; go 1.26.0
 golang.org/x/crypto/x509roots/fallback/bundle
-# golang.org/x/exp v0.0.0-20260527015227-08cc5374adb3
-## explicit; go 1.25.0
+# golang.org/x/exp v0.0.0-20261128033645-f63ec7c7eed0
+## explicit; go 1.26.0
 golang.org/x/exp/constraints
-# golang.org/x/mobile v0.0.0-20261011034528-197770444867
+# golang.org/x/mobile v0.0.0-20261117202452-47699113848a
 ## explicit; go 1.26.0
 golang.org/x/mobile/asset
 golang.org/x/mobile/internal/mobileinit
-# golang.org/x/net v0.62.0
+# golang.org/x/net v0.63.0
 ## explicit; go 1.26.0
 golang.org/x/net/bpf
 golang.org/x/net/dns/dnsmessage
@@ -372,16 +387,18 @@ golang.org/x/net/internal/httpcommon
 golang.org/x/net/internal/httpsfv
 golang.org/x/net/internal/iana
 golang.org/x/net/internal/socket
+golang.org/x/net/internal/socks
 golang.org/x/net/internal/timeseries
 golang.org/x/net/ipv4
 golang.org/x/net/ipv6
+golang.org/x/net/proxy
 golang.org/x/net/route
 golang.org/x/net/trace
-# golang.org/x/sync v0.24.0
+# golang.org/x/sync v0.25.0
 ## explicit; go 1.26.0
 golang.org/x/sync/errgroup
 golang.org/x/sync/singleflight
-# golang.org/x/sys v0.49.0
+# golang.org/x/sys v0.50.0
 ## explicit; go 1.26.0
 golang.org/x/sys/cpu
 golang.org/x/sys/unix
@@ -389,7 +406,7 @@ golang.org/x/sys/windows
 golang.org/x/sys/windows/registry
 golang.org/x/sys/windows/svc
 golang.org/x/sys/windows/svc/mgr
-# golang.org/x/text v0.43.0
+# golang.org/x/text v0.44.0
 ## explicit; go 1.26.0
 golang.org/x/text/secure/bidirule
 golang.org/x/text/transform
@@ -400,7 +417,7 @@ golang.org/x/text/unicode/norm
 # golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2
 ## explicit; go 1.17
 golang.zx2c4.com/wintun
-# golang.zx2c4.com/wireguard v0.0.0-20260522210424-ecfc5a8d5446
+# golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
 ## explicit; go 1.23.1
 golang.zx2c4.com/wireguard/conn
 golang.zx2c4.com/wireguard/conn/winrio
@@ -415,8 +432,8 @@ golang.zx2c4.com/wireguard/tun
 # golang.zx2c4.com/wireguard/windows v1.1.1
 ## explicit; go 1.25.0
 golang.zx2c4.com/wireguard/windows/tunnel/winipcfg
-# google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1
-## explicit; go 1.25.0
+# google.golang.org/genproto/googleapis/rpc v0.0.0-20261123191846-1e707ab9fbc2
+## explicit; go 1.26.0
 google.golang.org/genproto/googleapis/rpc/status
 # google.golang.org/grpc v1.85.0 => google.golang.org/grpc v1.82.1
 ## explicit; go 1.25.0
@@ -533,8 +550,8 @@ gopkg.in/yaml.v2
 # layeh.com/gopher-luar v1.0.11
 ## explicit; go 1.12
 layeh.com/gopher-luar
-# lukechampine.com/blake3 v1.4.1
-## explicit; go 1.22
+# lukechampine.com/blake3 v1.5.3
+## explicit; go 1.23
 lukechampine.com/blake3
 lukechampine.com/blake3/bao
 lukechampine.com/blake3/guts

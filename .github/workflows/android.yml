@@ -90,10 +90,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
           prerelease: false
           body: |
-            - UI fixes and improvements 
-            - Crashes fixes
-            - Performance optimization
-            - Bug fixes
+            - V2ray upgraded to latest
           draft: false
           make_latest: true
           tag_name: ${{ github.ref_name }}

@@ -25,8 +25,8 @@ It is published as a **[reproducible build](https://verification.f-droid.org/pac
   </tr>
 </table>
 
-## Developer Support. Donations.
-If you want see new features, bug fixes and updates, you could support the project by donating to the address below.
+# Developer Support. Donations.
+**If you like this app, support developer by donating to the address below.**
 
 | Type | Address |
 | :--- | :--- |

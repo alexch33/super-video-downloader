@@ -22,6 +22,9 @@
     <string name="settings_message_open_folder">Você não possuiu nenhum explorador de arquivos instalado nesse dispositivo</string>
     <string name="progress_menu_cancel">Cancelar</string>
     <string name="all_text_cancel">Cancelar</string>
+    <string name="player_rewind_description">Retroceder</string>
+    <string name="player_fast_forward_description">Avançar rápido</string>
+    <string name="player_play_pause_description">Reproduzir ou pausar</string>
     <string name="progress_menu_pause">pausa</string>
     <string name="progress_menu_resume">retomar</string>
     <string name="download_link_label">Url do vídeo</string>

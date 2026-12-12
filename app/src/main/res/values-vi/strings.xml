@@ -25,6 +25,9 @@
     <string name="progress_menu_cancel">Hủy</string>
     <string name="app_download_channel_description">Kênh Tải xuống Dưới nền</string>
     <string name="all_text_cancel">Hủy</string>
+    <string name="player_rewind_description">Tua lại</string>
+    <string name="player_fast_forward_description">Tua nhanh</string>
+    <string name="player_play_pause_description">Phát hoặc tạm dừng</string>
     <string name="progress_menu_pause">tạm dừng</string>
     <string name="progress_menu_resume">tiếp tục</string>
     <string name="download_link_label">Url Video</string>

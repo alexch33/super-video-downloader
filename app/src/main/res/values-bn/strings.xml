@@ -31,6 +31,9 @@
     <string name="progress_menu_cancel">বাতিল</string>
     <string name="app_download_channel_description">ব্যাকগ্রাউন্ড ডাউনলোড চ্যানেল</string>
     <string name="all_text_cancel">বাতিল</string>
+    <string name="player_rewind_description">রিওয়াইন্ড</string>
+    <string name="player_fast_forward_description">ফাস্ট ফরোয়ার্ড</string>
+    <string name="player_play_pause_description">প্লে বা পজ</string>
     <string name="progress_menu_pause">বিরতি</string>
     <string name="progress_menu_resume">পুনরায় শুরু</string>
     <string name="download_link_label">ভিডিও URL</string>

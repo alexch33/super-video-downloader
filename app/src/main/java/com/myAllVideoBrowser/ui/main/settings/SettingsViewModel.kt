@@ -126,6 +126,9 @@ class SettingsViewModel @Inject constructor(
     private val _isFindVideoByUrl = MutableLiveData(true)
     val isFindVideoByUrl: LiveData<Boolean> = _isFindVideoByUrl
 
+    private val _isPlayerButtonsAtBottomNoShadow = MutableLiveData(false)
+    val isPlayerButtonsAtBottomNoShadow: LiveData<Boolean> = _isPlayerButtonsAtBottomNoShadow
+
     override fun start() {
         viewModelScope.launch(Dispatchers.IO) {
             val simDownloadsCount = sharedPrefHelper.getMaxSimultaneousDownloads()
@@ -158,6 +161,8 @@ class SettingsViewModel @Inject constructor(
             val askRedirection = sharedPrefHelper.getIsAskRedirection()
             val adBlockOn = sharedPrefHelper.getIsAdBlockOn()
             val downloadSubtitles = sharedPrefHelper.getIsDownloadSubtitles()
+            val playerButtonsAtBottomNoShadow =
+                sharedPrefHelper.getIsPlayerButtonsAtBottomNoShadow()
 
             val isExternal = sharedPrefHelper.getIsExternalUse()
             val isAppDir = sharedPrefHelper.getIsAppDirUse()
@@ -196,11 +201,21 @@ class SettingsViewModel @Inject constructor(
                 _storageType.value = sType
                 _isAdBlockOn.value = adBlockOn
                 _isDownloadSubtitles.value = downloadSubtitles
+                _isPlayerButtonsAtBottomNoShadow.value = playerButtonsAtBottomNoShadow
             }
         }
     }
 
     override fun stop() {
+    }
+
+    fun setIsPlayerButtonsAtBottomNoShadow(isEnabled: Boolean) {
+        if (_isPlayerButtonsAtBottomNoShadow.value != isEnabled) {
+            _isPlayerButtonsAtBottomNoShadow.postValue(isEnabled)
+            viewModelScope.launch(Dispatchers.IO) {
+                sharedPrefHelper.setIsPlayerButtonsAtBottomNoShadow(isEnabled)
+            }
+        }
     }
 
     fun setIsAskRedirection(isAsk: Boolean) {

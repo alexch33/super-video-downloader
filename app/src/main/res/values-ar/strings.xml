@@ -24,6 +24,9 @@
     <string name="settings_message_open_folder">لا يوجد لديك أي تطبيق لإدارة الملفات مثبت على جهازك</string>
     <string name="progress_menu_cancel">إلغاء</string>
     <string name="all_text_cancel">إلغاء</string>
+    <string name="player_rewind_description">إرجاع</string>
+    <string name="player_fast_forward_description">تشغيل سريع</string>
+    <string name="player_play_pause_description">تشغيل أو إيقاف مؤقت</string>
     <string name="progress_menu_pause">إيقاف مؤقت</string>
     <string name="progress_menu_resume">استئناف</string>
     <string name="download_link_label">رابط الفيديو</string>

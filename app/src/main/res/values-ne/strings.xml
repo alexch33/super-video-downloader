@@ -31,6 +31,9 @@
     <string name="progress_menu_cancel">रद्द गर्नुहोस्</string>
     <string name="app_download_channel_description">ब्याकग्राउन्ड डाउनलोड च्यानल</string>
     <string name="all_text_cancel">रद्द गर्नुहोस्</string>
+    <string name="player_rewind_description">पछाडि फर्काउनुहोस्</string>
+    <string name="player_fast_forward_description">द्रुत अग्रिम</string>
+    <string name="player_play_pause_description">प्ले वा पज</string>
     <string name="progress_menu_pause">पज गर्नुहोस्</string>
     <string name="progress_menu_resume">पुनः सुरु गर्नुहोस्</string>
     <string name="download_link_label">भिडियो URL</string>

@@ -14,6 +14,9 @@
     <string name="settings_clear_browser_cookies">Wyczyść pliki cookie przeglądarki</string>
     <string name="progress_menu_cancel">Anuluj</string>
     <string name="all_text_cancel">Anuluj</string>
+    <string name="player_rewind_description">Przewiń do tyłu</string>
+    <string name="player_fast_forward_description">Przewiń do przodu</string>
+    <string name="player_play_pause_description">Odtwórz lub pauza</string>
     <string name="progress_menu_pause">Wstrzymaj</string>
     <string name="progress_menu_resume">Wznów</string>
     <string name="download_link_label">Adres URL wideo</string>

@@ -19,6 +19,9 @@
     <string name="settings_message_open_folder">На вашем устройстве не установлено приложение проводника файлов</string>
     <string name="progress_menu_cancel">Отменить</string>
     <string name="all_text_cancel">Отмена</string>
+    <string name="player_rewind_description">Перемотать назад</string>
+    <string name="player_fast_forward_description">Перемотать вперёд</string>
+    <string name="player_play_pause_description">Воспроизвести или пауза</string>
     <string name="progress_menu_pause">пауза</string>
     <string name="progress_menu_resume">продолжить</string>
     <string name="download_link_label">URL видео</string>

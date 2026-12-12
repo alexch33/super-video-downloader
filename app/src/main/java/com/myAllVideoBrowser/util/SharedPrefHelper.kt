@@ -52,6 +52,8 @@ class SharedPrefHelper @Inject constructor(
         private const val IS_USE_EXPERIMENTAL_DETECTION = "IS_USE_EXPERIMENTAL_DETECTION"
 
         private const val IS_ASK_REDIRECTION = "IS_ASK_REDIRECTION"
+        private const val IS_PLAYER_BUTTONS_AT_BOTTOM_NO_SHADOW =
+            "IS_PLAYER_BUTTONS_AT_BOTTOM_NO_SHADOW"
         private const val MAX_SIMULTANEOUS_DOWNLOADS = "MAX_SIMULTANEOUS_DOWNLOADS"
         private const val IS_ADBLOCK_ON = "IS_ADBLOCK_ON"
         private const val IS_DOWNLOAD_SUBTITLES = "IS_DOWNLOAD_SUBTITLES"
@@ -429,6 +431,22 @@ class SharedPrefHelper @Inject constructor(
 
     fun setIsAskRedirection(isAsk: Boolean) {
         sharedPreferences.edit { putBoolean(IS_ASK_REDIRECTION, isAsk) }
+    }
+
+    /**
+     * Player UI buttons option.
+     * false (default) - default player controls as is.
+     * true - player buttons are placed at the bottom of the screen and
+     * they don't create a shadow/dim overlay on the video when appearing.
+     */
+    fun getIsPlayerButtonsAtBottomNoShadow(): Boolean {
+        return sharedPreferences.getBoolean(IS_PLAYER_BUTTONS_AT_BOTTOM_NO_SHADOW, false)
+    }
+
+    fun setIsPlayerButtonsAtBottomNoShadow(isEnabled: Boolean) {
+        sharedPreferences.edit {
+            putBoolean(IS_PLAYER_BUTTONS_AT_BOTTOM_NO_SHADOW, isEnabled)
+        }
     }
 
     fun getMaxSimultaneousDownloads(): Int {

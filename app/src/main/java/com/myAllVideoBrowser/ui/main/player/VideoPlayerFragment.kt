@@ -26,11 +26,14 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.databinding.ViewDataBinding
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView.SHOW_BUFFERING_ALWAYS
 import com.myAllVideoBrowser.databinding.FragmentPlayerBinding
 import com.myAllVideoBrowser.ui.main.base.BaseFragment
+import com.myAllVideoBrowser.databinding.FragmentPlayerButtonsBottomNoShadowBinding
 import com.myAllVideoBrowser.util.AppUtil
+import com.myAllVideoBrowser.util.SharedPrefHelper
 import com.myAllVideoBrowser.util.get
 import com.myAllVideoBrowser.util.proxy_utils.OkHttpProxyClient
 import kotlinx.serialization.json.Json
@@ -57,11 +60,15 @@ class VideoPlayerFragment : BaseFragment() {
     @Inject
     lateinit var okHttpClient: OkHttpProxyClient
 
+    @Inject
+    lateinit var sharedPrefHelper: SharedPrefHelper
+
     private var player: ExoPlayer? = null
 
     private lateinit var videoPlayerViewModel: VideoPlayerViewModel
 
-    private lateinit var dataBinding: FragmentPlayerBinding
+    private lateinit var dataBinding: PlayerBindingView
+    private var rawBinding: ViewDataBinding? = null
     private var isStretched = false
 
     override fun onCreateView(
@@ -71,7 +78,16 @@ class VideoPlayerFragment : BaseFragment() {
     ): View {
         videoPlayerViewModel =
             ViewModelProvider(this, viewModelFactory)[VideoPlayerViewModel::class.java]
-        dataBinding = FragmentPlayerBinding.inflate(inflater, container, false)
+        // Player UI buttons option: when enabled use the layout variant whose
+        // controller has no shadow/dim overlay over the video.
+        val binding: ViewDataBinding =
+            if (sharedPrefHelper.getIsPlayerButtonsAtBottomNoShadow()) {
+                FragmentPlayerButtonsBottomNoShadowBinding.inflate(inflater, container, false)
+            } else {
+                FragmentPlayerBinding.inflate(inflater, container, false)
+            }
+        rawBinding = binding
+        dataBinding = PlayerBindingView.of(binding)
 
         arguments?.getString(VIDEO_HEADERS)?.let { rawHeaders ->
             try {
@@ -117,11 +133,17 @@ class VideoPlayerFragment : BaseFragment() {
             .setMediaSourceFactory(mediaFactory)
             .build()
 
-        dataBinding.apply {
-            val currentBinding = this
-
-            currentBinding.lifecycleOwner = viewLifecycleOwner
-            currentBinding.viewModel = videoPlayerViewModel
+        val currentBinding: PlayerBindingView = dataBinding
+        run {
+            rawBinding?.let { binding ->
+                binding.lifecycleOwner = viewLifecycleOwner
+                when (binding) {
+                    is FragmentPlayerBinding -> binding.setViewModel(videoPlayerViewModel)
+                    is FragmentPlayerButtonsBottomNoShadowBinding -> binding.setViewModel(
+                        videoPlayerViewModel
+                    )
+                }
+            }
             currentBinding.toolbar.setNavigationOnClickListener(navigationIconClickListener)
             currentBinding.videoView.player = player
             currentBinding.videoView.setShowBuffering(SHOW_BUFFERING_ALWAYS)

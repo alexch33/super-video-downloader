@@ -88,10 +88,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           token: ${{ secrets.GH_PAT }}
-          prerelease: false
+          prerelease: true
           body: |
-            - V2ray upgraded to latest
+            - Added setting for not shadowing player on pause and place control buttons on bottom
           draft: false
-          make_latest: true
+          make_latest: false
           tag_name: ${{ github.ref_name }}
           files: apk-release/*.apk

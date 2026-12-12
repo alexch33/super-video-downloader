@@ -24,6 +24,9 @@
     <string name="settings_message_open_folder">기기에 설치된 파일 탐색기 앱이 없습니다.</string>
     <string name="progress_menu_cancel">취소</string>
     <string name="all_text_cancel">취소</string>
+    <string name="player_rewind_description">되감기</string>
+    <string name="player_fast_forward_description">빠르기</string>
+    <string name="player_play_pause_description">재생 또는 일시정지</string>
     <string name="progress_menu_pause">일시 정지</string>
     <string name="progress_menu_resume">다시 시작</string>
     <string name="download_link_label">비디오 URL</string>

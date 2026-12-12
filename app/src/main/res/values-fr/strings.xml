@@ -23,6 +23,9 @@
     <string name="settings_message_open_folder">Vous n’avez aucune application de gestion de fichiers installée sur votre appareil</string>
     <string name="progress_menu_cancel">Annuler</string>
     <string name="all_text_cancel">Annuler</string>
+    <string name="player_rewind_description">Retour arrière</string>
+    <string name="player_fast_forward_description">Lecture rapide</string>
+    <string name="player_play_pause_description">Lecture ou pause</string>
     <string name="progress_menu_pause">Pause</string>
     <string name="progress_menu_resume">Reprendre</string>
     <string name="download_link_label">URL de la vidéo</string>

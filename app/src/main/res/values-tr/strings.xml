@@ -26,6 +26,9 @@
     <string name="progress_menu_cancel">İptal</string>
     <string name="app_download_channel_description">Arka Plan İndirme Kanalı</string>
     <string name="all_text_cancel">İptal</string>
+    <string name="player_rewind_description">Geri sar</string>
+    <string name="player_fast_forward_description">Hızlı ileri</string>
+    <string name="player_play_pause_description">Oynat veya duraklat</string>
     <string name="progress_menu_pause">durdur</string>
     <string name="progress_menu_resume">devam</string>
     <string name="download_link_label">Video Url</string>

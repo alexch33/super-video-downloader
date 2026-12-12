@@ -24,12 +24,16 @@
     <string name="progress_empty_message">You are not downloading any video.</string>
 
     <string name="settings_general">General</string>
+    <string name="player_buttons_at_bottom_no_shadow">Player buttons at bottom, no shadow</string>
     <string name="settings_videos_folder">Videos folder</string>
     <string name="settings_clear_browser_cookies">Clear browser cookies</string>
     <string name="settings_message_open_folder">You don\'t have any file explorer app installed on your device</string>
     <string name="progress_menu_cancel">Cancel</string>
     <string name="app_download_channel_description">Background Download channel</string>
     <string name="all_text_cancel">Cancel</string>
+    <string name="player_rewind_description">Rewind</string>
+    <string name="player_fast_forward_description">Fast forward</string>
+    <string name="player_play_pause_description">Play or pause</string>
     <string name="progress_menu_pause">pause</string>
     <string name="progress_menu_resume">resume</string>
     <string name="download_link_label">Video Url</string>

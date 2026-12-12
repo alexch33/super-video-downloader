@@ -18,6 +18,9 @@
     <string name="settings_message_open_folder">您的设备上无可用的文件管理器</string>
     <string name="progress_menu_cancel">取消</string>
     <string name="all_text_cancel">取消</string>
+    <string name="player_rewind_description">快退</string>
+    <string name="player_fast_forward_description">快进</string>
+    <string name="player_play_pause_description">播放或暂停</string>
     <string name="video_share_message">您的设备上无可用的视频播放器</string>
     <string name="progress_menu_resume">继续</string>
     <string name="history">历史</string>

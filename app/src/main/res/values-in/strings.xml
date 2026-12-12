@@ -31,6 +31,9 @@
     <string name="settings_message_open_folder">Anda tidak memiliki aplikasi penjelajah berkas yang terpasang di perangkat Anda</string>
     <string name="progress_menu_cancel">Batalkan</string>
     <string name="all_text_cancel">Batalkan</string>
+    <string name="player_rewind_description">Putar ulang</string>
+    <string name="player_fast_forward_description">Maju cepat</string>
+    <string name="player_play_pause_description">Putar atau jeda</string>
     <string name="progress_menu_pause">Jeda</string>
     <string name="progress_menu_resume">Lanjutkan</string>
     <string name="download_link_label">Url Video</string>

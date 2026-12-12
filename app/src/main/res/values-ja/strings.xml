@@ -30,6 +30,9 @@
     <string name="progress_menu_cancel">キャンセル</string>
     <string name="app_download_channel_description">バックグラウンドダウンロードチャンネル</string>
     <string name="all_text_cancel">キャンセル</string>
+    <string name="player_rewind_description">巻き戻す</string>
+    <string name="player_fast_forward_description">早送り</string>
+    <string name="player_play_pause_description">再生または一時停止</string>
     <string name="progress_menu_pause">一時停止</string>
     <string name="progress_menu_resume">再開</string>
     <string name="download_link_label">動画URL</string>

@@ -8,18 +8,12 @@ Recommended way to get the app: **[Download from F-Droid](https://f-droid.org/pa
 It is published as a **[reproducible build](https://verification.f-droid.org/packages/com.myAllVideoBrowser/)**; F-Droid verifies that the source code matches both their binary and the APK in this repository's [Releases](https://github.com/alexch33/super-video-downloader/releases).
 
 [![F-Droid](https://img.shields.io/f-droid/v/com.myAllVideoBrowser?color=b4eb12&label=F-Droid&logo=fdroid&logoColor=1f78d2)](https://f-droid.org/packages/com.myAllVideoBrowser)
-[![Google Play](https://img.shields.io/badge/Google%20Play-Get%20it%20on-green?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.myAllVideoBrowser)
 
 <table width="100%">
   <tr>
     <td align="center" width="50%">
       <a href="https://f-droid.org/packages/com.myAllVideoBrowser">
         <img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="128">
-      </a>
-    </td>
-    <td align="center" width="50%">
-      <a href="https://play.google.com/store/apps/details?id=com.myAllVideoBrowser">
-        <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="100">
       </a>
     </td>
   </tr>

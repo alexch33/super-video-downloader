@@ -22,7 +22,7 @@ It is published as a **[reproducible build](https://verification.f-droid.org/pac
 # Developer Support. Donations.
 **If you like this app, support developer by donating to the address below.**
 
-**Donations state can be found [here](https://www.blockchain.com/explorer/addresses/btc/bc1q97xgwurjf2p5at9kzm96fkxymf3rh6gfmfq8fj).**
+**Donations state can be found [here]([https://www.blockchain.com/explorer/addresses/btc/bc1q97xgwurjf2p5at9kzm96fkxymf3rh6gfmfq8fj](https://www.bitcoin.com/explorer/btc/address/bc1q97xgwurjf2p5at9kzm96fkxymf3rh6gfmfq8fj/)).**
 *(This is overall amount for app's lifetime)*
 
 | Type | Address |

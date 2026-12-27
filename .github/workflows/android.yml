@@ -90,7 +90,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
           prerelease: true
           body: |
-            - Added setting for not shadowing player on pause and place control buttons on bottom
+            - Fixed doubled back and forward navigation in web tab
           draft: false
           make_latest: false
           tag_name: ${{ github.ref_name }}

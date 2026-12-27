@@ -667,7 +667,6 @@ class WebTabFragment : BaseWebTabFragment() {
             val webView = webTab.getWebView()
             val canGoBack = webView?.canGoBack()
             if (canGoBack == true) {
-                webView.goBack()
                 tabViewModel.onGoBack(webView)
                 videoDetectionTabViewModel.cancelAllCheckJobs()
             }
@@ -686,7 +685,6 @@ class WebTabFragment : BaseWebTabFragment() {
             val webView = webTab.getWebView()
             val canGoForward = webView?.canGoForward()
             if (canGoForward == true) {
-                webView.goForward()
                 tabViewModel.onGoForward(webView)
                 videoDetectionTabViewModel.cancelAllCheckJobs()
             }
